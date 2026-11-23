@@ -1,4 +1,4 @@
-"""Student roster, enrolment and management dialogs."""
+"""Student roster, enrollment and management dialogs."""
 
 from __future__ import annotations
 
@@ -85,7 +85,24 @@ def _preview_markup(photo: bytes | None, label: str) -> str:
     )
 
 
-def _student_form(mode: str, student_id: int | None, nonce: int) -> None:
+def _sync_enrollments(
+    student_id: int, selected: list[int], user: dict[str, Any] | None
+) -> None:
+    """Admin edits the full enrollment; teachers only add to their subjects."""
+    selected = [int(value) for value in selected]
+    if (user or {}).get("role", "admin") == "admin":
+        db.replace_enrollment(student_id, selected)
+    else:
+        for subject_id in selected:
+            db.enroll_student(student_id, subject_id)
+
+
+def _student_form(
+    mode: str,
+    student_id: int | None,
+    nonce: int,
+    user: dict[str, Any] | None,
+) -> None:
     existing: dict[str, Any] | None = None
     if student_id is not None:
         try:
@@ -130,8 +147,29 @@ def _student_form(mode: str, student_id: int | None, nonce: int) -> None:
             key=f"student_code_{nonce}",
         )
 
+    try:
+        available_subjects = db.list_subjects(user)
+    except Exception:
+        available_subjects = []
+    subject_options = [int(item["id"]) for item in available_subjects]
+    subject_labels = {
+        int(item["id"]): f'{item["code"]} · {item["name"]}'
+        for item in available_subjects
+    }
+    default_subjects = (
+        db.enrolled_student_ids(int(student_id)) if student_id is not None else []
+    )
+    selected_subjects = st.multiselect(
+        "Enrolled subjects",
+        options=subject_options,
+        default=default_subjects,
+        format_func=lambda value: subject_labels.get(int(value), str(value)),
+        key=f"student_subjects_{nonce}",
+        help="Enrol a student so teachers can see their grades and attendance.",
+    )
+
     st.markdown(
-        '<div class="dialog-section-label">Enrolment photo</div>',
+        '<div class="dialog-section-label">Enrollment photo</div>',
         unsafe_allow_html=True,
     )
 
@@ -223,7 +261,7 @@ def _student_form(mode: str, student_id: int | None, nonce: int) -> None:
         # The camera widget shows the captured frame and its own "Clear photo"
         # control, so a second preview beside it would be redundant.
         captured = st.camera_input(
-            "Take an enrolment photo",
+            "Take an enrollment photo",
             key=f"student_photo_camera_{nonce}",
             label_visibility="collapsed",
             width="stretch",
@@ -318,8 +356,9 @@ def _student_form(mode: str, student_id: int | None, nonce: int) -> None:
 
     try:
         if existing:
+            saved_id = int(existing["id"])
             updated = db.update_student(
-                int(existing["id"]),
+                saved_id,
                 clean_name,
                 clean_code,
                 stored_photo,
@@ -327,9 +366,13 @@ def _student_form(mode: str, student_id: int | None, nonce: int) -> None:
             )
             if not updated:
                 raise RuntimeError("Student no longer exists")
+            _sync_enrollments(saved_id, selected_subjects, user)
             _notice("Student details updated.")
         else:
-            db.add_student(clean_name, clean_code, stored_photo, stored_encoding)
+            saved_id = db.add_student(
+                clean_name, clean_code, stored_photo, stored_encoding
+            )
+            _sync_enrollments(saved_id, selected_subjects, user)
             _notice("Student added to the roster.")
     except db.DuplicateStudentCode:
         error_slot.markdown(
@@ -354,13 +397,15 @@ def _student_form(mode: str, student_id: int | None, nonce: int) -> None:
 
 
 @st.dialog("Add Student", width="small", on_dismiss=_close_student_dialog)
-def _add_student_dialog(nonce: int) -> None:
-    _student_form("add", None, nonce)
+def _add_student_dialog(nonce: int, user: dict[str, Any] | None) -> None:
+    _student_form("add", None, nonce, user)
 
 
 @st.dialog("Edit Student", width="small", on_dismiss=_close_student_dialog)
-def _edit_student_dialog(student_id: int, nonce: int) -> None:
-    _student_form("edit", student_id, nonce)
+def _edit_student_dialog(
+    student_id: int, nonce: int, user: dict[str, Any] | None
+) -> None:
+    _student_form("edit", student_id, nonce, user)
 
 
 # ---------------------------------------------------------------------------
@@ -391,7 +436,7 @@ def _delete_student_dialog(student_id: int, nonce: int) -> None:
                 Delete <strong>{cards.escape(student["name"])}</strong>?
             </div>
             <div class="dialog-warning-copy">
-                Their enrolment photo and attendance history will be permanently removed.
+                Their enrollment photo and attendance history will be permanently removed.
             </div>
             """
         ),
@@ -440,14 +485,83 @@ def _delete_student_dialog(student_id: int, nonce: int) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _empty_markup(searching: bool, search: str) -> str:
+def _student_attendance_panel(user: dict[str, Any]) -> None:
+    """Let staff review and correct one student's attendance by date."""
+    st.markdown('<div class="section-title">Student attendance</div>', unsafe_allow_html=True)
+    roster = db.list_roster()
+    visible_ids = set(db.student_ids_for_user(user))
+    roster = [row for row in roster if int(row["id"]) in visible_ids]
+    if not roster:
+        cards_ui_empty = "No students available yet."
+        st.markdown(
+            cards.html_block(f'<div class="info-empty">{cards_ui_empty}</div>'),
+            unsafe_allow_html=True,
+        )
+        return
+
+    labels = {int(row["id"]): f'{row["student_code"]} · {row["name"]}' for row in roster}
+    student_id = st.selectbox(
+        "Student",
+        options=[int(row["id"]) for row in roster],
+        format_func=lambda value: labels.get(int(value), str(value)),
+        key="attendance_panel_student",
+    )
+    attendance_date = st.date_input("Date", key="attendance_panel_date")
+
+    history = db.attendance_history(student_id, limit=60)
+    present = any(row["date"] == attendance_date.isoformat() for row in history)
+    status_col, action_col = st.columns([3, 2], gap="small")
+    with status_col:
+        st.markdown(
+            cards.inline_alert(
+                f'Currently <strong>{"present" if present else "absent"}</strong> on '
+                f"{attendance_date.isoformat()}.",
+                tone="info" if present else "error",
+            ),
+            unsafe_allow_html=True,
+        )
+    with action_col:
+        if st.button(
+            "Mark present" if not present else "Mark absent",
+            key="toggle_attendance_panel",
+            type="primary",
+            width="stretch",
+        ):
+            db.set_attendance(student_id, attendance_date.isoformat(), not present)
+            st.session_state["students_notice"] = "Attendance updated."
+            st.rerun()
+
+    if history:
+        st.dataframe(
+            [
+                {
+                    "Date": row["date"],
+                    "Time": db.format_time(row["time"]),
+                    "Status": row["status"].title(),
+                }
+                for row in history
+            ],
+            hide_index=True,
+            width="stretch",
+        )
+
+
+def _empty_markup(searching: bool, search: str, teacher: bool = False) -> str:
     if searching:
         title = "No students match your search."
         copy = f"Try a different name than “{cards.escape(search)}”."
         mark = "⌕"
     else:
-        title = "No students yet. Add your first student."
-        copy = "Enrol someone to start taking attendance with the camera."
+        title = (
+            "No students in your subjects yet."
+            if teacher
+            else "No students yet. Add your first student."
+        )
+        copy = (
+            "Enrol students in one of your subjects to see them here."
+            if teacher
+            else "Enrol someone to start taking attendance with the camera."
+        )
         mark = "+"
     return cards.html_block(
         f"""
@@ -460,8 +574,10 @@ def _empty_markup(searching: bool, search: str) -> str:
     )
 
 
-def render() -> None:
-    """Render the paginated, searchable student card grid."""
+def render(user: dict[str, Any] | None = None) -> None:
+    """Render the paginated, searchable student card grid for this role."""
+    user = user or {"role": "admin"}
+    role = str(user.get("role", "admin"))
     if "student_page" not in st.session_state:
         st.session_state.student_page = 0
 
@@ -481,7 +597,7 @@ def render() -> None:
                     width="stretch",
                     type="secondary",
                 ):
-                    _open_student_dialog("add")
+                    _open_student_dialog("add", user)
 
         search = st.text_input(
             "Search students",
@@ -499,7 +615,7 @@ def render() -> None:
             )
 
         try:
-            total = db.count_students(search)
+            total = db.count_students_for(user, search)
         except Exception:
             st.markdown(
                 cards.inline_alert(
@@ -511,7 +627,7 @@ def render() -> None:
 
         if total == 0:
             st.markdown(
-                _empty_markup(bool(search.strip()), search),
+                _empty_markup(bool(search.strip()), search, teacher=role == "teacher"),
                 unsafe_allow_html=True,
             )
         else:
@@ -522,7 +638,8 @@ def render() -> None:
             st.session_state.student_page = page
 
             try:
-                students = db.list_students_with_status(
+                students = db.list_students_with_status_for(
+                    user,
                     db.today_iso(),
                     search=search,
                     limit=PER_PAGE,
@@ -556,10 +673,10 @@ def render() -> None:
                                     key=f"edit_student_{student_id}",
                                     help=f"Edit {student['name']}",
                                 ):
-                                    _open_student_dialog(
-                                        "edit", student_id
-                                    )
-                                if st.button(
+                                    _open_student_dialog("edit", student_id, user)
+                                # Deleting cascades to accounts and scores, so
+                                # keep that power with the administrator.
+                                if role == "admin" and st.button(
                                     "delete",
                                     key=f"delete_student_{student_id}",
                                     help=f"Delete {student['name']}",
@@ -598,14 +715,14 @@ def render() -> None:
                     st.session_state.student_page = page + 1
                     st.rerun()
 
+        _student_attendance_panel(user)
+
     dialog_state = st.session_state.get("student_dialog")
     if dialog_state:
         if dialog_state["mode"] == "add":
-            _add_student_dialog(dialog_state["nonce"])
+            _add_student_dialog(dialog_state["nonce"], user)
         else:
-            _edit_student_dialog(
-                int(dialog_state["id"]), dialog_state["nonce"]
-            )
+            _edit_student_dialog(int(dialog_state["id"]), dialog_state["nonce"], user)
 
     delete_state = st.session_state.get("delete_dialog")
     if delete_state:

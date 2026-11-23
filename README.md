@@ -1,9 +1,10 @@
 # Roll Call — Student Attendance
 
 A classroom attendance app built with Streamlit and face recognition. It uses
-a custom cream-and-navy interface: a login screen, a live dashboard, a
-searchable student roster, and a camera scanner that marks attendance once per
-student per day.
+a custom cream-and-navy interface with role-based accounts for administrators,
+teachers, and students: a login screen, role-specific dashboards, a searchable
+student roster, grade and score books, class schedules, and a camera scanner
+that marks attendance once per student per day.
 
 The app works with two face backends:
 
@@ -42,6 +43,30 @@ Open <http://localhost:8501> if the browser does not open automatically.
 The SQLite database and its `data/` folder are created on first launch. No
 manual schema setup is needed.
 
+### Using it on a phone
+
+The interface switches to a phone layout at 768 px and below: the sidebar rail
+is replaced by a fixed bottom navigation bar, cards stack, and controls use
+touch-friendly sizes with iPhone safe-area padding.
+
+To open the app from a phone on the same Wi-Fi, bind Streamlit to all network
+interfaces and visit `http://<your-computer-ip>:8501` on the phone:
+
+```bash
+python -m streamlit run app.py --server.address 0.0.0.0
+```
+
+Find your computer's LAN address with `ipconfig` (Windows) or `ifconfig`
+(macOS/Linux). Only do this on a trusted network — the app has no TLS and ships
+with the default credentials below.
+
+Browsers only allow camera access on `localhost` or HTTPS, so the live camera
+scanner is blocked on a plain `http://<ip>` address. On a phone, open
+**Attendance → Scan → Use a photo instead** to pick a photo from the device's
+gallery or camera roll; recognition and attendance marking work the same way.
+Serving the app over HTTPS (for example through a tunnel) keeps the live camera
+available too.
+
 ### Default login
 
 | Username | Password |
@@ -64,6 +89,36 @@ $env:ATTENDANCE_ADMIN_PASSWORD = "choose-a-strong-password"
 The defaults are only used when the database has no users yet. To reset the
 admin account, stop the app and delete `data/attendance.db` (this also erases
 students and attendance history), then start the app again.
+
+### Roles and accounts
+
+The seeded `admin` account manages the whole school. Sign in as admin and open
+**Accounts** to create teacher and student logins:
+
+| Role | Login ID | What it can do |
+| ---- | -------- | -------------- |
+| Admin | Configured admin username (default `admin`) | Manage students, subjects, enrollments, accounts, and attendance scanning. |
+| Teacher | Any unique ID number you assign (e.g. `T-001`) | Manage only students enrolled in their assigned subjects: grades, attendance, class announcements, quiz schedules (with announcement and scores), and exam scores. |
+| Student | Their **student ID number**, typed when you create the account (e.g. `2026-001`) | Check personal attendance, view quiz/exam scores and period grades, and add or drop subjects. |
+
+Each account uses the personal password you set when creating it. The login ID
+is always the person's own ID number. For students, a roster record is created
+automatically from that ID and name (if one with the same ID already exists, the
+account is linked to it). Add the face photo later on the Students page so
+attendance scanning can recognise them.
+
+Set up accounts and classes in this order:
+
+1. **Accounts** — create teacher logins (teacher ID + password) and student
+   logins (student ID + name + password). No pre-existing roster is required.
+2. **Students** — open each student record and save a face photo so attendance
+   scanning works.
+3. **Subjects** — add subjects and assign each one to a teacher.
+4. **Subjects → enrollments** — enrol students into their subjects (teachers only
+   see students in their own subjects).
+
+From **Manage accounts** an admin can reset a personal password or delete a
+login. Deleting a login keeps the student's records, grades, and scores.
 
 ---
 

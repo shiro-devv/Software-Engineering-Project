@@ -1358,6 +1358,23 @@ div[class*="st-key-delete_student_"] {
     color: var(--navy) !important;
 }
 
+.st-key-use_photo_upload div.stButton > button,
+.st-key-back_to_camera div.stButton > button {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 12px !important;
+    background: transparent !important;
+    color: var(--slate) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+}
+
+.st-key-use_photo_upload div.stButton > button:hover,
+.st-key-back_to_camera div.stButton > button:hover {
+    background: rgba(248, 246, 238, 0.5) !important;
+    color: var(--navy) !important;
+}
+
 .scan-footnote {
     max-width: 650px;
     margin: 22px 0 0 !important;
@@ -1592,63 +1609,672 @@ div[data-testid="stDialog"] [data-testid="stCameraInput"] {
     }
 }
 
-@media (max-width: 680px) {
+/* The phone navigation bar is rendered by components.sidebar on every
+   logged-in page, but only revealed at phone widths. */
+.st-key-mobile_nav {
+    display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Phones and narrow tablets
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 768px) {
+    html,
+    body {
+        overflow-x: hidden;
+    }
+
+    /* The custom rail cannot be opened on a phone (the native control is
+       hidden by the design), so replace it with a fixed bottom bar. */
+    section[data-testid="stSidebar"],
+    [data-testid="stSidebarCollapsedControl"],
+    [data-testid="collapsedControl"],
+    [data-testid="stSidebarResizeHandle"] {
+        display: none !important;
+    }
+
+    .st-key-mobile_nav {
+        display: block !important;
+        position: fixed !important;
+        inset: auto 0 0 0 !important;
+        z-index: 900 !important;
+        padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+        background: var(--navy) !important;
+        box-shadow: 0 -6px 24px rgba(27, 58, 92, 0.24);
+    }
+
+    /* Never cover a modal dialog with the bottom bar. */
+    body:has(div[role="dialog"]) .st-key-mobile_nav {
+        display: none !important;
+    }
+
+    .st-key-mobile_nav > div[data-testid="stVerticalBlock"] {
+        gap: 0 !important;
+    }
+
+    .st-key-mobile_nav [data-testid="stHorizontalBlock"] {
+        flex-wrap: nowrap !important;
+        gap: 4px !important;
+        align-items: stretch !important;
+    }
+
+    .st-key-mobile_nav [data-testid="stColumn"] {
+        min-width: 0 !important;
+        flex: 1 1 0 !important;
+        padding: 0 !important;
+    }
+
+    .st-key-mobile_nav button {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 54px !important;
+        min-height: 54px !important;
+        padding: 6px 2px !important;
+        border-radius: 14px !important;
+        background: transparent !important;
+        color: rgba(248, 246, 238, 0.82) !important;
+        -webkit-text-fill-color: currentColor !important;
+        font-family: var(--font) !important;
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+        line-height: 1.15 !important;
+        white-space: normal !important;
+        text-align: center !important;
+        box-shadow: none !important;
+    }
+
+    .st-key-mobile_nav button * {
+        font-size: inherit !important;
+        white-space: normal !important;
+    }
+
+    .st-key-mobile_nav button::before {
+        content: "" !important;
+        display: block;
+        width: 19px;
+        height: 19px;
+        flex: 0 0 auto;
+        background: currentColor !important;
+        -webkit-mask: var(--nav-icon, none) center / contain no-repeat;
+        mask: var(--nav-icon, none) center / contain no-repeat;
+    }
+
+    .st-key-mobile_nav [class*="st-key-mobile_nav_dashboard"] button {
+        --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E");
+    }
+
+    .st-key-mobile_nav [class*="st-key-mobile_nav_students"] button {
+        --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E");
+    }
+
+    .st-key-mobile_nav [class*="st-key-mobile_nav_attendance"] button {
+        --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8V6a2 2 0 0 1 2-2h2'/%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v2'/%3E%3Cpath d='M20 16v2a2 2 0 0 1-2 2h-2'/%3E%3Cpath d='M8 20H6a2 2 0 0 1-2-2v-2'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+    }
+
+    .st-key-mobile_nav [class*="st-key-mobile_logout"] button {
+        --nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpath d='M16 17l5-5-5-5'/%3E%3Cpath d='M21 12H9'/%3E%3C/svg%3E");
+        color: #f3c4bd !important;
+        -webkit-text-fill-color: #f3c4bd !important;
+    }
+
+    .st-key-mobile_nav button[data-testid="stBaseButton-primary"] {
+        background: var(--input) !important;
+        color: var(--navy) !important;
+        -webkit-text-fill-color: var(--navy) !important;
+    }
+
+    /* Keep the last card clear of the fixed bar and the iPhone home area. */
     [data-testid="stMainBlockContainer"],
     [data-testid="stAppViewBlockContainer"],
     .block-container {
-        padding: 1.5rem 1.2rem 2.5rem !important;
+        padding: 1.25rem 1rem calc(5.9rem + env(safe-area-inset-bottom, 0px)) !important;
     }
 
+    .page-header {
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin-bottom: 20px !important;
+    }
+
+    .page-header h1 {
+        font-size: clamp(28px, 8vw, 34px) !important;
+    }
+
+    .page-header-meta {
+        font-size: 12px !important;
+        white-space: normal !important;
+    }
+
+    /* Dashboard */
     .st-key-dashboard_stats [data-testid="stHorizontalBlock"] {
-        gap: 10px !important;
+        gap: 8px !important;
+    }
+
+    .st-key-dashboard_stats [data-testid="stColumn"] {
+        min-width: 0 !important;
+        flex: 1 1 0 !important;
     }
 
     .stat-card {
-        min-height: 110px;
-        padding: 16px 8px;
+        min-height: 92px;
+        padding: 12px 6px;
+        border-radius: 16px;
     }
 
     .stat-label {
-        font-size: 12px;
+        font-size: 11px;
     }
 
     .stat-value {
-        font-size: 35px;
+        font-size: 28px;
     }
 
     .activity-card {
-        padding: 20px;
+        min-height: 0;
+        padding: 18px;
+        border-radius: 20px;
+    }
+
+    .activity-card h2 {
+        font-size: 20px;
+    }
+
+    .activity-row {
+        min-height: 42px;
+        gap: 10px;
     }
 
     .activity-copy {
-        font-size: 13px;
+        font-size: 12.5px;
     }
 
-    .st-key-attendance_stage [data-testid="stHorizontalBlock"] {
-        flex-direction: column;
+    .activity-time {
+        font-size: 11.5px;
     }
 
-    .attendance-mascot {
-        margin-right: 0;
-        transform: none;
-        justify-content: center;
+    .activity-empty {
+        min-height: 170px;
     }
 
-    .st-key-scan_panel {
-        margin: 0 auto;
-        width: 100%;
+    /* Students */
+    .st-key-students_header [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+    }
+
+    .st-key-students_header [data-testid="stColumn"] {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+
+    .st-key-add_student_btn {
+        justify-content: stretch !important;
+        padding-top: 0 !important;
+    }
+
+    .st-key-add_student_btn div.stButton > button {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .st-key-student_search {
+        margin: 4px 0 18px 0;
     }
 
     .st-key-students_grid [data-testid="stHorizontalBlock"] {
-        flex-wrap: wrap;
+        flex-wrap: wrap !important;
+        gap: 12px !important;
+        margin-bottom: 12px !important;
     }
 
     .st-key-students_grid [data-testid="stColumn"] {
-        flex: 1 1 46%;
-        min-width: 200px;
+        width: auto !important;
+        min-width: 0 !important;
+        flex: 1 1 calc(50% - 6px) !important;
     }
 
     div[class*="st-key-student_card_"] {
-        max-width: 220px;
+        max-width: 100% !important;
+        min-height: 0;
+        padding: 12px 12px 46px;
+        border-radius: 18px;
+    }
+
+    .student-name {
+        font-size: 13.5px;
+    }
+
+    .student-status {
+        font-size: 12px;
+    }
+
+    /* Bigger hit areas for the icon-only card actions. */
+    div[class*="st-key-edit_student_"],
+    div[class*="st-key-delete_student_"] {
+        bottom: 10px !important;
+        width: 32px !important;
+        height: 32px !important;
+    }
+
+    div[class*="st-key-edit_student_"] {
+        right: 52px !important;
+    }
+
+    div[class*="st-key-delete_student_"] {
+        right: 12px !important;
+    }
+
+    .stApp div[class*="st-key-edit_student_"] button,
+    .stApp div[class*="st-key-delete_student_"] button {
+        width: 32px !important;
+        min-width: 32px !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        background-size: 20px 20px !important;
+    }
+
+    .st-key-students_previous div.stButton > button,
+    .st-key-students_next div.stButton > button {
+        height: 44px !important;
+        min-height: 44px !important;
+    }
+
+    /* Attendance */
+    .st-key-attendance_stage [data-testid="stHorizontalBlock"] {
+        flex-direction: column !important;
+        gap: 0 !important;
+    }
+
+    .st-key-attendance_stage [data-testid="stColumn"] {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+
+    .attendance-mascot {
+        justify-content: center !important;
+        margin: 0 0 4px !important;
+        transform: none !important;
+    }
+
+    .attendance-mascot svg {
+        width: min(100%, 170px) !important;
+    }
+
+    .st-key-attendance_page .st-key-scan_panel {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 auto !important;
+        padding: 26px 18px !important;
+        border-radius: clamp(34px, 10vw, 54px) !important;
+    }
+
+    .viewfinder {
+        inset: 12px;
+    }
+
+    .viewfinder-corner {
+        width: 32px;
+        height: 32px;
+        border-width: 3px;
+        border-radius: 8px;
+    }
+
+    .scan-result-line {
+        font-size: clamp(25px, 7.5vw, 34px) !important;
+    }
+
+    .st-key-scan_start div.stButton > button,
+    .st-key-scan_again div.stButton > button {
+        height: 48px !important;
+        min-height: 48px !important;
+    }
+
+    .scan-footnote {
+        margin-top: 16px !important;
+    }
+
+    [data-testid="stCameraInput"] {
+        border-radius: 16px !important;
+    }
+
+    [data-testid="stCameraInput"] button,
+    [data-testid="stCameraInput"] button[data-testid^="stBaseButton-"] {
+        height: 44px !important;
+        min-height: 44px !important;
+    }
+
+    [data-testid="stFileUploaderDropzone"] {
+        min-height: 108px;
+        padding: 14px !important;
+    }
+
+    [data-testid="stFileUploaderDropzone"] small {
+        font-size: 11px !important;
+    }
+
+    /* Login */
+    [data-testid="stMainBlockContainer"]:has(.st-key-login_page) {
+        padding-bottom: 2.5rem !important;
+    }
+
+    .st-key-login_page,
+    .st-key-login_page > div[data-testid="stVerticalBlock"] {
+        min-height: calc(100dvh - 2rem);
+    }
+
+    .st-key-login_page [data-testid="stHorizontalBlock"] {
+        flex-direction: column !important;
+        gap: 0 !important;
+    }
+
+    .st-key-login_page [data-testid="stColumn"] {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+
+    .login-bubble-wrap {
+        width: min(100%, 230px) !important;
+        margin: 0 auto 6px !important;
+    }
+
+    .login-bubble-mascot svg {
+        width: clamp(96px, 26vw, 130px) !important;
+    }
+
+    .login-greeting {
+        font-size: 15px !important;
+    }
+
+    .st-key-login_panel {
+        max-width: 100% !important;
+    }
+
+    .st-key-login_panel h1.login-title {
+        font-size: clamp(30px, 9vw, 36px) !important;
+    }
+
+    .login-subtitle {
+        margin-bottom: 16px !important;
+    }
+
+    .st-key-login_panel [data-testid="stFormSubmitButton"] button {
+        height: 48px !important;
+        min-height: 48px !important;
+        font-size: 19px !important;
+    }
+
+    /* Dialogs */
+    div[role="dialog"],
+    div[data-testid="stDialog"] > div {
+        max-width: calc(100vw - 20px) !important;
+        max-height: calc(100dvh - 20px) !important;
+        overflow-y: auto !important;
+        border-radius: 20px !important;
+    }
+
+    div[data-testid="stDialog"] h2 {
+        font-size: 22px !important;
+    }
+
+    div[data-testid="stDialog"] [data-testid="stHorizontalBlock"] {
+        flex-direction: column !important;
+        gap: 8px !important;
+    }
+
+    div[data-testid="stDialog"] [data-testid="stColumn"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 100% !important;
+    }
+
+    div[data-testid="stDialog"] input {
+        font-size: 16px !important;
+    }
+
+    .dialog-photo-preview {
+        width: 68px;
+        height: 68px;
+    }
+}
+
+@media (max-width: 380px) {
+    [data-testid="stMainBlockContainer"],
+    [data-testid="stAppViewBlockContainer"],
+    .block-container {
+        padding-left: 0.8rem !important;
+        padding-right: 0.8rem !important;
+    }
+
+    .st-key-mobile_nav button {
+        font-size: 9.5px !important;
+    }
+
+    .stat-label {
+        font-size: 10px;
+    }
+
+    .stat-value {
+        font-size: 25px;
+    }
+
+    .activity-time {
+        font-size: 10.5px;
+    }
+}
+
+/* Phone held sideways: prioritise the form / scanner over decoration. */
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 900px) {
+    .st-key-login_page,
+    .st-key-login_page > div[data-testid="stVerticalBlock"] {
+        min-height: 0 !important;
+    }
+
+    .login-bubble-wrap,
+    .attendance-mascot {
+        display: none !important;
+    }
+
+    .st-key-mobile_nav button {
+        height: 46px !important;
+        min-height: 46px !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Role-based pages: accounts, subjects, grades, schedule, exams, scores
+   -------------------------------------------------------------------------- */
+
+.sidebar-user {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 18px 0 12px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(248, 246, 238, 0.18);
+}
+
+.sidebar-user-name {
+    color: var(--white);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.sidebar-user-role {
+    color: rgba(248, 246, 238, 0.62);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.scope-note {
+    margin: 0 0 18px;
+    padding: 11px 15px;
+    border-radius: 14px;
+    background: rgba(184, 203, 220, 0.35);
+    color: var(--slate);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.section-title {
+    margin: 24px 0 10px;
+    color: var(--navy);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.info-card,
+.subject-card,
+.notice-card {
+    border-radius: var(--card-radius);
+    background: var(--card);
+}
+
+.info-card {
+    padding: 22px 26px;
+}
+
+.info-card h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 40px;
+    border-bottom: 1px solid var(--line);
+}
+
+.info-row:last-child {
+    border-bottom: 0;
+}
+
+.info-copy {
+    color: var(--navy);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.info-meta,
+.notice-meta {
+    flex: 0 0 auto;
+    color: var(--slate);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.info-empty {
+    padding: 18px 0 4px;
+    color: var(--slate);
+    font-size: 13.5px;
+}
+
+.subject-card {
+    padding: 16px 20px;
+}
+
+.subject-card--available {
+    background: rgba(197, 209, 216, 0.55);
+}
+
+.subject-code {
+    color: var(--slate);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.subject-name {
+    margin: 3px 0;
+    color: var(--navy);
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.subject-meta {
+    color: var(--slate);
+    font-size: 12.5px;
+}
+
+.notice-card {
+    margin-bottom: 10px;
+    padding: 16px 20px;
+}
+
+.notice-title {
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.notice-body {
+    margin: 5px 0 7px;
+    color: var(--navy);
+    font-size: 13.5px;
+    line-height: 1.5;
+    white-space: pre-line;
+}
+
+[data-testid="stDataFrame"] {
+    border: 0 !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+    background: rgba(248, 246, 238, 0.72) !important;
+}
+
+[data-testid="stTabs"] [role="tab"] {
+    font-family: var(--font) !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: var(--slate) !important;
+}
+
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
+    color: var(--navy) !important;
+}
+
+@media (max-width: 768px) {
+    .st-key-mobile_nav [data-testid="stHorizontalBlock"] {
+        flex-wrap: nowrap !important;
+        justify-content: flex-start !important;
+        overflow-x: auto !important;
+        scrollbar-width: none;
+    }
+
+    .st-key-mobile_nav [data-testid="stHorizontalBlock"]::-webkit-scrollbar {
+        display: none;
+    }
+
+    .st-key-mobile_nav [data-testid="stColumn"] {
+        flex: 1 0 62px !important;
+        min-width: 62px !important;
+        max-width: 92px !important;
+    }
+
+    .info-card {
+        padding: 18px;
+    }
+
+    .notice-card,
+    .subject-card {
+        padding: 14px 16px;
+    }
+
+    .section-title {
+        font-size: 16px;
     }
 }

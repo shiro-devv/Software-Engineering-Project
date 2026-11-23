@@ -1,4 +1,4 @@
-"""Face enrolment and matching helpers.
+"""Face enrollment and matching helpers.
 
 ``face_recognition`` is used when it is available.  Because dlib (and therefore
 ``face_recognition``) is awkward to install on some machines, the module also

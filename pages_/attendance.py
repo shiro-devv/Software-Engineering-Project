@@ -48,13 +48,22 @@ def _set_stage(stage: str) -> None:
     st.session_state["attendance_stage"] = stage
 
 
-def _start_camera() -> None:
-    st.session_state["attendance_stage"] = "camera"
+def _open_capture(stage: str) -> None:
+    """Enter a capture stage with a fresh widget key and cleared result."""
+    st.session_state["attendance_stage"] = stage
     st.session_state["camera_nonce"] = (
         int(st.session_state.get("camera_nonce", 0)) + 1
     )
     st.session_state.pop("attendance_result", None)
     st.rerun()
+
+
+def _start_camera() -> None:
+    _open_capture("camera")
+
+
+def _start_upload() -> None:
+    _open_capture("upload")
 
 
 def _cancel_camera() -> None:
@@ -100,7 +109,9 @@ def _result_lines(result: dict[str, Any]) -> str:
     )
 
 
-def _recognize_capture(image_bytes: bytes) -> dict[str, Any]:
+def _recognize_capture(
+    image_bytes: bytes, user: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Recognise a capture and persist attendance exactly once."""
     revision = int(st.session_state.get("students_revision", 0))
     known_faces = face_utils.load_known_faces(revision)
@@ -142,6 +153,14 @@ def _recognize_capture(image_bytes: bytes) -> dict[str, Any]:
             ),
         }
 
+    if not db.can_access_student(user, match.student_id):
+        return {
+            "kind": "unknown",
+            "title": "Not in Your Classes",
+            "subtitle": "Try again",
+            "note": "This student is not enrolled in one of your subjects.",
+        }
+
     try:
         created, timestamp = db.mark_present(match.student_id)
     except Exception:
@@ -159,18 +178,19 @@ def _recognize_capture(image_bytes: bytes) -> dict[str, Any]:
     }
 
 
-def render() -> None:
+def render(user: dict[str, Any] | None = None) -> None:
     """Render the mascot and interactive scanner panel."""
+    user = user or {"role": "admin"}
     stage = st.session_state.get("attendance_stage", "scan")
-    if stage not in {"scan", "camera", "result"}:
+    if stage not in {"scan", "camera", "upload", "result"}:
         stage = "scan"
         _set_stage(stage)
 
     with st.container(key="attendance_page"):
         st.markdown(cards.page_header("Attendance"), unsafe_allow_html=True)
 
-        # The panel grows a little while the browser's camera widget is active.
-        panel_min_height = 430 if stage == "camera" else 300
+        # The panel grows a little while a capture widget is active.
+        panel_min_height = {"camera": 430, "upload": 360}.get(stage, 300)
         st.markdown(
             cards.html_block(
                 f"""
@@ -227,12 +247,20 @@ def render() -> None:
                             width="stretch",
                         )
                         st.markdown(
-                            '<div class="camera-hint">Tap “Take Photo” when the face is inside the frame.</div>',
+                            '<div class="camera-hint">Tap “Take Photo” when the face is inside the frame. '
+                            'If your browser blocks the camera, use a photo instead.</div>',
                             unsafe_allow_html=True,
                         )
+                        if st.button(
+                            "Use a photo instead",
+                            key="use_photo_upload",
+                            type="secondary",
+                            width="content",
+                        ):
+                            _start_upload()
                         if capture is not None:
                             st.session_state["attendance_result"] = _recognize_capture(
-                                capture.getvalue()
+                                capture.getvalue(), user
                             )
                             _set_stage("result")
                             st.rerun()
@@ -243,6 +271,38 @@ def render() -> None:
                             width="content",
                         ):
                             _cancel_camera()
+
+                    elif stage == "upload":
+                        # Phone browsers only expose the camera on HTTPS or
+                        # localhost, so this gallery/camera-roll fallback keeps
+                        # attendance usable over plain HTTP on a LAN address.
+                        st.markdown(
+                            cards.html_block(_VIEWFINDER),
+                            unsafe_allow_html=True,
+                        )
+                        uploaded = st.file_uploader(
+                            "Choose a photo of the student",
+                            type=["jpg", "jpeg", "png", "webp"],
+                            key=f"attendance_upload_{st.session_state.get('camera_nonce', 0)}",
+                            label_visibility="collapsed",
+                        )
+                        st.markdown(
+                            '<div class="camera-hint">Pick a clear, front-facing photo from your device.</div>',
+                            unsafe_allow_html=True,
+                        )
+                        if uploaded is not None:
+                            st.session_state["attendance_result"] = _recognize_capture(
+                                uploaded.getvalue(), user
+                            )
+                            _set_stage("result")
+                            st.rerun()
+                        if st.button(
+                            "Back to camera",
+                            key="back_to_camera",
+                            type="secondary",
+                            width="content",
+                        ):
+                            _start_camera()
 
                     else:
                         result = st.session_state.get("attendance_result") or {
@@ -268,7 +328,7 @@ def render() -> None:
                 unsafe_allow_html=True,
             )
         elif stage == "scan":
-            student_count = db.count_students()
+            student_count = db.count_students_for(user)
             if student_count == 0:
                 st.markdown(
                     '<div class="scan-footnote">No students are enrolled yet. Add one from the Students page to begin.</div>',

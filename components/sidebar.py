@@ -1,4 +1,4 @@
-"""Custom navy navigation rail built on top of ``st.sidebar``."""
+"""Role-aware navigation: desktop rail plus a scrollable phone bottom bar."""
 
 from __future__ import annotations
 
@@ -8,11 +8,43 @@ from typing import Final
 
 import streamlit as st
 
-NAV_ITEMS: Final[tuple[tuple[str, str], ...]] = (
-    ("dashboard", "Dashboard"),
-    ("students", "Students"),
-    ("attendance", "Attendance"),
-)
+NAV_BY_ROLE: Final[dict[str, tuple[tuple[str, str], ...]]] = {
+    "admin": (
+        ("dashboard", "Overview"),
+        ("students", "Students"),
+        ("accounts", "Accounts"),
+        ("subjects", "Subjects"),
+        ("attendance", "Attendance"),
+    ),
+    "teacher": (
+        ("dashboard", "Dashboard"),
+        ("students", "Students"),
+        ("grades", "Grades"),
+        ("attendance", "Attendance"),
+        ("schedule", "Schedule"),
+        ("exams", "Exams"),
+    ),
+    "student": (
+        ("dashboard", "Dashboard"),
+        ("my_attendance", "Attendance"),
+        ("scores", "Scores"),
+        ("subjects", "Subjects"),
+    ),
+}
+
+# Short labels keep the phone bar readable; the desktop rail uses full labels.
+MOBILE_LABELS: Final[dict[str, str]] = {
+    "dashboard": "Home",
+    "students": "Students",
+    "accounts": "Accounts",
+    "subjects": "Subjects",
+    "attendance": "Scan",
+    "grades": "Grades",
+    "schedule": "Schedule",
+    "exams": "Exams",
+    "my_attendance": "Records",
+    "scores": "Scores",
+}
 
 # Drop a square/oval logo at assets/logo.png (or .jpg / .svg) to replace the
 # cream placeholder without editing this module.
@@ -50,36 +82,62 @@ def _logo_markup() -> str:
     )
 
 
-def render() -> None:
-    """Draw the fixed custom sidebar.
+def nav_items(role: str) -> tuple[tuple[str, str], ...]:
+    return NAV_BY_ROLE.get(role, NAV_BY_ROLE["admin"])
 
-    The current page uses a primary button, which gives it a persistent
-    light-blue pill through CSS.  The controls stay real Streamlit buttons so
-    keyboard users can tab through the navigation like any other control.
-    """
+
+def _go_to(slug: str) -> None:
+    if st.session_state.get("page") != slug:
+        st.session_state.page = slug
+        st.rerun()
+
+
+def _logout() -> None:
+    st.session_state.clear()
+    st.session_state["logged_in"] = False
+    st.session_state["page"] = "login"
+    st.rerun()
+
+
+def render() -> None:
+    """Draw the desktop rail and the mobile bottom bar for this role."""
+    role = st.session_state.get("role", "admin")
     page = st.session_state.get("page", "dashboard")
+    items = nav_items(role)
 
     with st.sidebar:
         st.markdown(_logo_markup(), unsafe_allow_html=True)
 
-        for slug, label in NAV_ITEMS:
+        for slug, label in items:
             if st.button(
                 label,
                 key=f"nav_{slug}",
                 width="stretch",
                 type="primary" if slug == page else "secondary",
             ):
-                if st.session_state.get("page") != slug:
-                    st.session_state.page = slug
-                    st.rerun()
+                _go_to(slug)
 
-        if st.button(
-            "Logout",
-            key="logout_nav",
-            width="stretch",
-            type="secondary",
-        ):
-            st.session_state.clear()
-            st.session_state["logged_in"] = False
-            st.session_state["page"] = "login"
-            st.rerun()
+        st.markdown(
+            f'<div class="sidebar-user">'
+            f'<span class="sidebar-user-name">{st.session_state.get("full_name", "")}</span>'
+            f'<span class="sidebar-user-role">{role.title()}</span></div>',
+            unsafe_allow_html=True,
+        )
+
+        if st.button("Logout", key="logout_nav", width="stretch", type="secondary"):
+            _logout()
+
+    with st.container(key="mobile_nav"):
+        columns = st.columns([1] * len(items) + [0.8], gap="small")
+        for column, (slug, _label) in zip(columns, items):
+            with column:
+                if st.button(
+                    MOBILE_LABELS.get(slug, slug.title()),
+                    key=f"mobile_nav_{slug}",
+                    width="stretch",
+                    type="primary" if slug == page else "secondary",
+                ):
+                    _go_to(slug)
+        with columns[-1]:
+            if st.button("Exit", key="mobile_logout", width="stretch"):
+                _logout()

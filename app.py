@@ -14,10 +14,28 @@ import streamlit as st
 
 import db
 from components import sidebar
-from pages_ import attendance, dashboard, login, students
+from pages_ import (
+    accounts,
+    attendance,
+    dashboard,
+    exams,
+    grades,
+    login,
+    my_attendance,
+    schedule,
+    scores,
+    students,
+    subjects,
+)
 
 APP_DIR = Path(__file__).resolve().parent
 STYLES_PATH = APP_DIR / "styles.css"
+
+ROLE_PAGES: dict[str, str] = {
+    "admin": "dashboard",
+    "teacher": "dashboard",
+    "student": "dashboard",
+}
 
 
 st.set_page_config(
@@ -28,10 +46,10 @@ st.set_page_config(
 )
 
 
-@st.cache_resource(show_spinner=False)
-def _bootstrap_database() -> bool:
+def _bootstrap_database() -> None:
+    # Intentionally uncached: an already-running server keeps its cache after a
+    # code update, which can skip schema migrations on an older database.
     db.init_db()
-    return True
 
 
 def _inject_styles() -> None:
@@ -43,6 +61,10 @@ def _init_session() -> None:
     defaults = {
         "logged_in": False,
         "username": "",
+        "full_name": "",
+        "role": "admin",
+        "user_id": None,
+        "student_id": None,
         "page": "login",
         "students_revision": 0,
         "attendance_stage": "scan",
@@ -50,6 +72,16 @@ def _init_session() -> None:
     }
     for key, value in defaults.items():
         st.session_state.setdefault(key, value)
+
+
+def _current_user() -> dict[str, object]:
+    return {
+        "id": st.session_state.get("user_id"),
+        "username": st.session_state.get("username", ""),
+        "role": st.session_state.get("role", "admin"),
+        "full_name": st.session_state.get("full_name", ""),
+        "student_id": st.session_state.get("student_id"),
+    }
 
 
 def main() -> None:
@@ -90,20 +122,45 @@ def main() -> None:
         login.render()
         return
 
-    if st.session_state.page == "login":
-        st.session_state.page = "dashboard"
+    role = st.session_state.get("role", "admin")
+    if role not in ROLE_PAGES:
+        role = "admin"
+        st.session_state.role = role
 
-    page = st.session_state.get("page", "dashboard")
-    if page not in {"dashboard", "students", "attendance"}:
-        page = "dashboard"
+    if role == "student" and not st.session_state.get("student_id"):
+        st.markdown(
+            '<div class="inline-alert inline-alert--error">'
+            "Your student record is no longer available. Ask an administrator "
+            "to restore it, then sign in again.</div>",
+            unsafe_allow_html=True,
+        )
+        if st.button("Sign out", key="missing_student_logout"):
+            st.session_state.clear()
+            st.session_state["logged_in"] = False
+            st.session_state["page"] = "login"
+            st.rerun()
+        return
+
+    allowed = {slug for slug, _label in sidebar.nav_items(role)}
+    page = st.session_state.get("page", ROLE_PAGES[role])
+    if page not in allowed:
+        page = ROLE_PAGES[role]
         st.session_state.page = page
 
     sidebar.render()
 
+    user = _current_user()
     renderers = {
-        "dashboard": dashboard.render,
-        "students": students.render,
-        "attendance": attendance.render,
+        "dashboard": lambda: dashboard.render(user),
+        "students": lambda: students.render(user),
+        "accounts": accounts.render,
+        "subjects": lambda: subjects.render(user),
+        "attendance": lambda: attendance.render(user),
+        "grades": lambda: grades.render(user),
+        "schedule": lambda: schedule.render(user),
+        "exams": lambda: exams.render(user),
+        "my_attendance": lambda: my_attendance.render(user),
+        "scores": lambda: scores.render(user),
     }
     renderers[page]()
 

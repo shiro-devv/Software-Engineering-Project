@@ -71,9 +71,9 @@ def render() -> None:
 
                 with st.form("login_form", clear_on_submit=False, border=False):
                     username = st.text_input(
-                        "Username",
+                        "ID number",
                         key="login_username",
-                        placeholder="Username",
+                        placeholder="ID number or admin username",
                         label_visibility="collapsed",
                         autocomplete="username",
                     )
@@ -95,7 +95,7 @@ def render() -> None:
                 username = (username or "").strip()
                 if not username or not password:
                     st.session_state.login_error = (
-                        "Please enter both your username and password."
+                        "Please enter both your ID number and password."
                     )
                 else:
                     try:
@@ -108,11 +108,15 @@ def render() -> None:
                     else:
                         if user is None:
                             st.session_state.login_error = (
-                                "That username and password don’t match. Try again."
+                                "That ID number and password don’t match. Try again."
                             )
                         else:
                             st.session_state.logged_in = True
+                            st.session_state.user_id = user["id"]
                             st.session_state.username = user["username"]
+                            st.session_state.full_name = user["full_name"]
+                            st.session_state.role = user["role"]
+                            st.session_state.student_id = user["student_id"]
                             st.session_state.page = "dashboard"
                             st.session_state.pop("login_error", None)
                 st.rerun()
